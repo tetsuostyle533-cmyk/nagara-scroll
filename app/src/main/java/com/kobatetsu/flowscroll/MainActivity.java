@@ -198,7 +198,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout voiceCard = card();
         voiceCard.addView(text("声で開始・停止", 20, NAVY, true));
-        voiceCard.addView(text("「スクロール」で開始\n「ストップ」で停止", 20, NAVY, true), topMargin(8));
+        voiceCard.addView(text("「スクロール」で開始\n「ストップ」で停止\n「速く」「ゆっくり」で速度調整", 20, NAVY, true), topMargin(8));
         voiceStatus = text(VoiceControlService.status, 16, MUTED, false);
         voiceCard.addView(voiceStatus, topMargin(8));
         voiceButton = new Button(this);
@@ -228,11 +228,11 @@ public final class MainActivity extends Activity {
 
         TextView howTitle = text("使い方", 20, NAVY, true);
         page.addView(howTitle, topMargin(32));
-        page.addView(step("1", "最初の1回だけ、ユーザー補助で「ながらスクロール 声操作」をON。"), topMargin(14));
+        page.addView(step("1", "旧版の声操作とユーザー補助をOFFにしてから、ユーザー補助で「ながらスクロール 2」をON。"), topMargin(14));
         page.addView(step("2", "ChatGPTやChromeなど、読みたい画面を開く。"), topMargin(12));
         page.addView(step("3", "画面端の ▶ を押す。速度は − / ＋ で5段階。速度1は最もゆっくり。押したまま滑らせる連続スクロールです。"), topMargin(12));
 
-        TextView restrictedNote = text("設定がグレーで選べない場合：設定 → アプリ → ながらスクロール 声操作 → 右上の︙ →「制限付き設定を許可」を先に選びます。", 13, MUTED, false);
+        TextView restrictedNote = text("設定がグレーで選べない場合：設定 → アプリ → ながらスクロール 2 → 右上の︙ →「制限付き設定を許可」を先に選びます。", 13, MUTED, false);
         restrictedNote.setLineSpacing(dp(3), 1f);
         restrictedNote.setPadding(dp(14), dp(12), dp(14), dp(12));
         restrictedNote.setBackground(rounded(Color.rgb(226, 232, 240), 12));
@@ -245,7 +245,7 @@ public final class MainActivity extends Activity {
         privacy.addView(privacyBody, topMargin(8));
         page.addView(privacy, topMargin(28));
 
-        TextView note = text("試作版 1.1.4 • ボタン：Android 7以降／声：Android 12以降", 14, Color.rgb(100, 116, 139), false);
+        TextView note = text("試作版 2.0.0 • ボタン：Android 7以降／声：Android 12以降", 14, Color.rgb(100, 116, 139), false);
         note.setGravity(Gravity.CENTER);
         page.addView(note, topMargin(24));
 
@@ -278,7 +278,7 @@ public final class MainActivity extends Activity {
     private void showDisclosure() {
         new AlertDialog.Builder(this)
                 .setTitle("ユーザー補助機能について")
-                .setMessage("ながらスクロール 声操作は、あなたが開始ボタンを押した後に、他のアプリへスワイプ操作を送るためユーザー補助機能を使います。\n\n画面の文字・入力内容・個人情報は取得、保存、送信しません。通信権限もありません。\n\n同意する場合だけ、次の設定画面で「ながらスクロール 声操作」をONにしてください。")
+                .setMessage("ながらスクロール 2は、あなたが開始ボタンを押した後に、他のアプリへスワイプ操作を送るためユーザー補助機能を使います。\n\n画面の文字・入力内容・個人情報は取得、保存、送信しません。通信権限もありません。\n\n同意する場合だけ、次の設定画面で「ながらスクロール 2」をONにしてください。")
                 .setNegativeButton("やめる", null)
                 .setPositiveButton("同意して設定を開く", (dialog, which) -> {
                     startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));

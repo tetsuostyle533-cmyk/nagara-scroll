@@ -174,8 +174,13 @@ public final class VoiceControlService extends Service {
         } else if (!partial && !stoppedInUtterance && command == VoiceCommand.START) {
             sendBroadcast(new Intent(AutoScrollAccessibilityService.ACTION_START_SCROLL).setPackage(getPackageName()));
             updateStatus("声操作 ON：スクロール開始");
-        } else if (!partial && command == VoiceCommand.NONE) {
-            updateStatus("声操作 ON：命令を聞き取れませんでした。スクロール／ストップと話してください");
+        } else if (!partial && !stoppedInUtterance &&
+                (command == VoiceCommand.FASTER || command == VoiceCommand.SLOWER)) {
+            sendBroadcast(new Intent(AutoScrollAccessibilityService.ACTION_SPEED)
+                    .setPackage(getPackageName())
+                    .putExtra("delta", command == VoiceCommand.FASTER ? 1 : -1));
+        } else if (!partial && !stoppedInUtterance && command == VoiceCommand.NONE) {
+            updateStatus("声操作 ON：命令を聞き取れませんでした。スクロール／ストップ／速く／ゆっくり");
         }
     }
     @Override public IBinder onBind(Intent intent) { return null; }

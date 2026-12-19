@@ -30,6 +30,7 @@ import android.widget.TextView;
 public final class AutoScrollAccessibilityService extends AccessibilityService {
     public static final String ACTION_SHOW_OVERLAY =
             "com.kobatetsu.flowscroll.action.SHOW_OVERLAY";
+    static final String ACTION_SPEED = "com.kobatetsu.flowscroll.CHANGE_SPEED";
     public static final String ACTION_START_SCROLL = "com.kobatetsu.flowscroll.START_SCROLL";
     public static final String ACTION_STOP_SCROLL = "com.kobatetsu.flowscroll.STOP_SCROLL";
     public static final String ACTION_VOICE_STATUS = "com.kobatetsu.flowscroll.VOICE_STATUS";
@@ -68,6 +69,14 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
         public void onReceive(Context context, Intent intent) {
             if (ACTION_SHOW_OVERLAY.equals(intent.getAction())) {
                 showOverlay();
+            } else if (ACTION_SPEED.equals(intent.getAction())) {
+                int delta = intent.getIntExtra("delta", 0);
+                if (delta == 1 || delta == -1) {
+                    int previous = speedLevel;
+                    changeSpeed(delta);
+                    if (voiceStatus != null) voiceStatus.setText("声操作 ON：" + speedLabel()
+                            + (previous == speedLevel ? (delta > 0 ? "（最速）" : "（最低速）") : ""));
+                }
             } else if (ACTION_START_SCROLL.equals(intent.getAction())) {
                 if (overlay != null) startScrolling();
             } else if (ACTION_STOP_SCROLL.equals(intent.getAction()) || Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
@@ -83,7 +92,7 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        speedLevel = ScrollSpeedProfile.clampLevel(prefs.getInt(KEY_SPEED, 3));
+        speedLevel = ScrollSpeedProfile.clampLevel(prefs.getInt(KEY_SPEED, 1));
         registerOverlayCommandReceiver();
         showOverlay();
     }
@@ -117,6 +126,7 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
         if (receiverRegistered) return;
         IntentFilter filter = new IntentFilter(ACTION_SHOW_OVERLAY);
         filter.addAction(ACTION_START_SCROLL);
+        filter.addAction(ACTION_SPEED);
         filter.addAction(ACTION_STOP_SCROLL);
         filter.addAction(ACTION_VOICE_STATUS);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -339,7 +349,8 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
                         @Override public void onCancelled(GestureDescription gesture) {
                             if (generation != scrollGeneration) return;
                             gestureInFlight = false; heldStroke = null; motion = null;
-                            if (running) handler.postDelayed(nextGesture, 350);
+                            // Give manual touch priority; never fight the user for control.
+                            if (running) stopScrolling();
                         }
                     }, handler);
         } catch (RuntimeException error) {

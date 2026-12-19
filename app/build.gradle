@@ -8,11 +8,11 @@ android {
     buildToolsVersion "35.0.0"
 
     defaultConfig {
-        applicationId "com.kobatetsu.flowscroll.voice"
+        applicationId "com.kobatetsu.flowscroll.reader2"
         minSdk 24
         targetSdk 35
-        versionCode 6
-        versionName "1.1.4"
+        versionCode 7
+        versionName "2.0.0"
     }
 
     signingConfigs {
