@@ -37,7 +37,13 @@ public class VoiceCommandTest {
         check("もっと ゆっくり", VoiceCommand.SLOWER);
         check("速くしないで", VoiceCommand.NONE);
         check("ゆっくり話して", VoiceCommand.NONE);
-        System.out.println("PASS: 36 voice-command cases");
+        for (int i = 1; i <= 10; i++) check("速度 " + i, VoiceCommand.SET_SPEED + i);
+        check("速度１０にして", VoiceCommand.SET_SPEED + 10);
+        check("速度七", VoiceCommand.SET_SPEED + 7);
+        check("速度0", VoiceCommand.NONE);
+        check("速度11", VoiceCommand.NONE);
+        check("速度7にしないで", VoiceCommand.NONE);
+        System.out.println("PASS: 51 voice-command cases");
     }
     private static void check(String input, int expected) {
         if (VoiceCommand.parse(input) != expected) throw new AssertionError(input);

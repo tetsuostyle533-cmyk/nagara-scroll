@@ -52,7 +52,8 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
     private LinearLayout overlay;
     private boolean running;
     private boolean collapsed;
-    private int speedLevel = 3;
+    private int speedLevel = 6;
+    private android.widget.SeekBar speedBar;
     private Button playButton;
     private Button slowerButton, fasterButton;
     private TextView speedText;
@@ -71,7 +72,11 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
                 showOverlay();
             } else if (ACTION_SPEED.equals(intent.getAction())) {
                 int delta = intent.getIntExtra("delta", 0);
-                if (delta == 1 || delta == -1) {
+                int target = intent.getIntExtra("level", 0);
+                if (target >= 1 && target <= 10) {
+                    changeSpeed(target - speedLevel);
+                    if (voiceStatus != null) voiceStatus.setText("声操作 ON：" + speedLabel());
+                } else if (delta == 1 || delta == -1) {
                     int previous = speedLevel;
                     changeSpeed(delta);
                     if (voiceStatus != null) voiceStatus.setText("声操作 ON：" + speedLabel()
@@ -92,7 +97,7 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        speedLevel = ScrollSpeedProfile.clampLevel(prefs.getInt(KEY_SPEED, 3));
+        speedLevel = ScrollSpeedProfile.clampLevel(prefs.getInt(KEY_SPEED, 6));
         registerOverlayCommandReceiver();
         showOverlay();
     }
@@ -210,7 +215,7 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
 
         speedText = label(speedLabel(), 14, Color.WHITE, true);
         speedText.setGravity(Gravity.CENTER);
-        speedRow.addView(speedText, new LinearLayout.LayoutParams(dp(96), dp(44)));
+        speedRow.addView(speedText, new LinearLayout.LayoutParams(dp(132), dp(44)));
 
         Button faster = smallButton("＋", "速度を上げる");
         fasterButton = faster;
@@ -221,6 +226,17 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         speedParams.topMargin = dp(8);
         panel.addView(speedRow, speedParams);
+        speedBar = new android.widget.SeekBar(this);
+        speedBar.setMax(9);
+        speedBar.setContentDescription("スクロール速度");
+        speedBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean user) {
+                if (user && progress + 1 != speedLevel) changeSpeed(progress + 1 - speedLevel);
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        panel.addView(speedBar, new LinearLayout.LayoutParams(dp(242), dp(48)));
         refreshSpeedControls();
         voiceStatus = label(VoiceControlService.status, 14, Color.WHITE, false);
         voiceStatus.setGravity(Gravity.CENTER);
@@ -391,19 +407,23 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
     }
 
     private void refreshSpeedControls() {
+        if (speedBar != null) {
+            speedBar.setProgress(speedLevel - 1);
+            speedBar.setContentDescription(speedLabel());
+        }
         if (speedText != null) speedText.setText(speedLabel());
         if (slowerButton != null) {
             slowerButton.setEnabled(speedLevel > 1);
             slowerButton.setAlpha(speedLevel > 1 ? 1f : 0.4f);
         }
         if (fasterButton != null) {
-            fasterButton.setEnabled(speedLevel < 5);
-            fasterButton.setAlpha(speedLevel < 5 ? 1f : 0.4f);
+            fasterButton.setEnabled(speedLevel < 10);
+            fasterButton.setAlpha(speedLevel < 10 ? 1f : 0.4f);
         }
     }
 
     private String speedLabel() {
-        return speedLevel == 3 ? "滑らか 3" : "速度 " + speedLevel + " / 5";
+        return speedLevel == 6 ? "滑らか 6" : "速度 " + speedLevel + "/10";
     }
 
     private void refreshPlayButton() {
