@@ -92,7 +92,7 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        speedLevel = ScrollSpeedProfile.clampLevel(prefs.getInt(KEY_SPEED, 1));
+        speedLevel = ScrollSpeedProfile.clampLevel(prefs.getInt(KEY_SPEED, 3));
         registerOverlayCommandReceiver();
         showOverlay();
     }
@@ -283,7 +283,7 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
     private void stopScrolling() {
         running = false;
         handler.removeCallbacks(nextGesture);
-        // Let the current segment (at most 800ms) finish, then lift the SAME pointer.
+        // Let the current segment (at most 1280ms) finish, then lift the SAME pointer.
         // Do not send an unrelated tap to cancel a continued gesture.
         if (!gestureInFlight) releaseHeldTouch();
         refreshPlayButton();
@@ -311,7 +311,8 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
                 }
             }
             motion = new ScrollMotion(x, bottom, top, metrics.density,
-                    ViewConfiguration.get(this).getScaledTouchSlop());
+                    ViewConfiguration.get(this).getScaledTouchSlop(),
+                    windowManager.getDefaultDisplay().getRefreshRate());
         }
         ScrollMotion.Step step = motion.next(speedLevel);
         Path path = new Path();
@@ -402,7 +403,7 @@ public final class AutoScrollAccessibilityService extends AccessibilityService {
     }
 
     private String speedLabel() {
-        return "速度 " + speedLevel + " / 5";
+        return speedLevel == 3 ? "滑らか 3" : "速度 " + speedLevel + " / 5";
     }
 
     private void refreshPlayButton() {

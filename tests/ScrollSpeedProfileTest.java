@@ -25,13 +25,37 @@ public final class ScrollSpeedProfileTest {
                             throw new AssertionError("lift must not send another tap or move");
                         lifted = true; break;
                     }
-                    float expected = ScrollSpeedProfile.distancePx(level, density, step.durationMs);
-                    if (step.toY > 100 && Math.abs((step.fromY - step.toY) - expected) > 0.001)
-                        throw new AssertionError("uneven movement");
-                    if (step.durationMs > 800) throw new AssertionError("stop response");
+                    if (step.toY != Math.round(step.toY) || step.durationMs < 1)
+                        throw new AssertionError("pixel alignment");
+                    if (step.durationMs > 1280) throw new AssertionError("stop response");
                     cursor = step.toY;
                 }
                 if (!lifted) throw new AssertionError("edge did not release");
+            }
+        }
+        for (int hz : new int[]{60,90,120}) {
+            double previousRate = 0;
+            for (int level = 1; level <= 5; level++) {
+                ScrollMotion m = new ScrollMotion(90, 2100.5f, 200.4f, 2.75f, 22, hz);
+                ScrollMotion.Step start = m.next(level);
+                if (start.fromY - start.toY != 23) throw new AssertionError("startup jump");
+                ScrollMotion.Step segment = m.next(level);
+                double rate = (segment.fromY - segment.toY) / (double)segment.durationMs;
+                if (rate <= previousRate) throw new AssertionError("actual speed order");
+                previousRate = rate;
+                if (level != 3) continue;
+                int sample = 1000 / hz;
+                int last = 0, interval = 0, position = 0;
+                for (int t = sample; t <= segment.durationMs; t += sample) {
+                    int next = (int)Math.round(t * rate);
+                    if (next == position) continue;
+                    if (next != position + 1 || (interval != 0 && t - last != interval))
+                        throw new AssertionError("irregular pixel cadence");
+                    if (last != 0) interval = t - last;
+                    last = t;
+                    position = next;
+                }
+                if (position < 50 || interval > 22) throw new AssertionError("stalled motion");
             }
         }
         ScrollMotion longRun = new ScrollMotion(100, 10000, 100, 3, 24);
@@ -44,11 +68,11 @@ public final class ScrollSpeedProfileTest {
             elapsed += s.durationMs;
             boundaries++;
         }
-        if (boundaries > 76) throw new AssertionError("too many callback boundaries");
+        if (boundaries > 47) throw new AssertionError("too many callback boundaries");
         ScrollMotion edge = new ScrollMotion(10, 100, 50, 1, 8);
         edge.next(5);
         ScrollMotion.Step lastMove = edge.next(5);
-        double expectedMs = (lastMove.fromY - lastMove.toY) * 1000d / 68d;
+        double expectedMs = (lastMove.fromY - lastMove.toY) * 8d;
         if (Math.abs(lastMove.durationMs - expectedMs) > 0.51)
             throw new AssertionError("edge decelerates");
         ScrollMotion.Step lift = edge.next(5);

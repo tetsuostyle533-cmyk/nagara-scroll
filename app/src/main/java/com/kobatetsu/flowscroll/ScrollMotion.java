@@ -2,8 +2,9 @@ package com.kobatetsu.flowscroll;
 
 /** Plans contiguous movement; all normal segments retain the same touch. */
 final class ScrollMotion {
-    // Fewer callback boundaries; Android still samples each path per display frame.
-    static final long FRAME_MS = 800;
+    // Use whole pixel steps. On 60/120 Hz Android samples every 16/8 ms.
+    private static final int SEGMENT_MS = 1280;
+    private final int sampleMs;
     static final class Step {
         final float x, fromY, toY;
         final long durationMs;
@@ -19,23 +20,33 @@ final class ScrollMotion {
     private boolean first = true, atTop;
 
     ScrollMotion(float x, float bottom, float top, float density, float touchSlopPx) {
+        this(x, bottom, top, density, touchSlopPx, 60f);
+    }
+
+    ScrollMotion(float x, float bottom, float top, float density, float touchSlopPx, float hz) {
+        sampleMs = hz >= 30 && hz <= 240 ? (int)(1000f / hz) : 16;
         if (bottom <= top || top < 0 || density <= 0 || touchSlopPx < 0)
             throw new IllegalArgumentException("invalid swipe lane");
-        this.x = x; y = bottom; this.top = top; this.density = density;
-        initialDistance = Math.min(bottom - top, touchSlopPx + 2 * density);
+        this.x = x; y = Math.round(bottom); this.top = Math.round(top); this.density = density;
+        initialDistance = Math.min(y - this.top, (float)Math.ceil(touchSlopPx) + 1f);
     }
     Step next(int level) {
         if (atTop) return new Step(x, y, y, 60, false, false);
         float from = y;
         boolean newTouch = first;
-        long duration = first ? 80 : FRAME_MS;
-        float distance = first ? initialDistance : ScrollSpeedProfile.distancePx(level, density, duration);
-        float remaining = y - top;
-        // Keep the requested speed when the final segment reaches the lane edge.
-        if (!first && distance > remaining) {
-            duration = Math.max(1L, Math.round(remaining * 1000d
-                    / (ScrollSpeedProfile.speedDpPerSecond(level) * density)));
+        // Integer groups of samples preserve phase across segment boundaries.
+        // Prefer even cadence at reading speed, keep slow levels density-aware.
+        int pixels = level >= 4 ? (level == 4 ? 3 : 2) : 1;
+        int base = Math.max(1, Math.round(16f / sampleMs));
+        int samples = level == 4 ? base * 2 : base;
+        if (level < 3) {
+            samples = Math.max(base * (level == 1 ? 3 : 2),
+                    Math.round(1f / ScrollSpeedProfile.distancePx(level, density, sampleMs)));
         }
+        int tick = sampleMs * samples;
+        int ticks = Math.max(1, SEGMENT_MS / tick);
+        float distance = first ? initialDistance : Math.min(y - top, ticks * pixels);
+        long duration = first ? 5L * sampleMs : Math.max(1L, Math.round(distance * tick / pixels));
         y = Math.max(top, y - distance);
         first = false;
         atTop = y <= top;
